@@ -1,0 +1,1691 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Mina träningsprogram">
+<meta name="application-name" content="Mina träningsprogram">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<meta name="theme-color" content="#000000">
+<title>Mina träningsprogram</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #000;
+    --fg: #fff;
+    --dim: rgba(255,255,255,0.55);
+    --faint: rgba(255,255,255,0.14);
+    --field: rgba(255,255,255,0.06);
+    --danger: #ff5a52;
+    --pad: 24px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { background: var(--bg); color: var(--fg); min-height: 100%; }
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    overscroll-behavior: none;
+  }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; touch-action: manipulation; }
+  input, textarea { font: inherit; color: var(--fg); }
+  .screen { display: none; min-height: 100vh; min-height: 100dvh; padding: var(--pad); flex-direction: column; }
+  .screen.active { display: flex; }
+
+  /* Gemensamt */
+  .topbar { display: flex; justify-content: space-between; align-items: center; height: 44px; }
+  .link { font-size: 17px; color: var(--dim); padding: 8px 0; }
+  .link.strong { color: var(--fg); font-weight: 600; }
+  .primary {
+    width: 100%; height: 60px; border-radius: 30px; margin-top: 24px;
+    background: var(--fg); color: var(--bg); font-size: 18px; font-weight: 700;
+  }
+  .primary.sticky { position: sticky; bottom: calc(var(--pad) + env(safe-area-inset-bottom)); }
+  .secondary {
+    width: 100%; height: 56px; border-radius: 28px; border: 1px solid var(--faint);
+    font-size: 17px; font-weight: 600;
+  }
+  .label { font-size: 13px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 500; }
+
+  /* Lista */
+  h1 { font-size: 40px; font-weight: 400; letter-spacing: -0.03em; margin: 32px 0 40px; }
+  .program {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+    width: 100%; text-align: left;
+    padding: 22px 0; border-top: 1px solid var(--faint);
+  }
+  .program-info { min-width: 0; }
+  .program-time {
+    display: flex; align-items: center; gap: 7px; flex-shrink: 0; height: 26px;
+    font-size: 15px; font-weight: 500; color: var(--fg); font-variant-numeric: tabular-nums;
+  }
+  .timer-icon { width: 16px; height: 16px; color: #fff; flex-shrink: 0; }
+  #programs .program:last-child { border-bottom: 1px solid var(--faint); }
+  .program-name { font-size: 20px; line-height: 26px; font-weight: 600; letter-spacing: -0.02em; }
+  .program-meta { font-size: 13px; color: var(--dim); margin-top: 6px; }
+  .empty { color: var(--dim); padding: 22px 0; border-top: 1px solid var(--faint); border-bottom: 1px solid var(--faint); }
+  #new-program { margin-top: 28px; }
+
+  /* Stepper */
+  .settings { display: flex; gap: 12px; margin-bottom: 32px; }
+  .setting { flex: 1; border: 1px solid var(--faint); border-radius: 14px; padding: 14px; }
+  .stepper { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
+  .stepper button {
+    width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--faint);
+    font-size: 22px; line-height: 1; flex-shrink: 0;
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  }
+  .stepper button:active { background: var(--faint); }
+  .stepper label { display: flex; align-items: baseline; gap: 2px; }
+  .stepper input {
+    width: 3ch; background: none; border: 0; outline: 0; text-align: right;
+    font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums;
+  }
+  .stepper .unit { font-size: 15px; color: var(--dim); }
+
+  /* Detalj */
+  .detail-name { font-size: 36px; font-weight: 800; letter-spacing: -0.03em; margin: 24px 0 28px; line-height: 1.05; word-break: break-word; }
+  .ex-list { list-style: none; flex: 1; }
+  .ex-list li { display: flex; gap: 16px; padding: 14px 0; border-top: 1px solid var(--faint); }
+  .ex-num { color: var(--dim); font-variant-numeric: tabular-nums; width: 22px; flex-shrink: 0; font-size: 15px; padding-top: 2px; }
+  .ex-name { font-weight: 600; font-size: 17px; }
+  .ex-desc { color: var(--dim); font-size: 14px; margin-top: 4px; line-height: 1.4; }
+
+  /* Redigera */
+  .name-input {
+    width: 100%; background: none; border: 0; outline: 0;
+    border-bottom: 1px solid var(--faint);
+    font-size: 32px; font-weight: 800; letter-spacing: -0.03em;
+    padding: 8px 0 12px; margin: 20px 0 28px;
+  }
+  .name-input::placeholder, .ex-edit input::placeholder, .ex-edit textarea::placeholder { color: rgba(255,255,255,0.3); }
+  .ex-edit { border: 1px solid var(--faint); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  .ex-edit-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .ex-tools { display: flex; gap: 6px; }
+  .ex-tools button {
+    width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--faint);
+    font-size: 15px; line-height: 1; color: var(--dim);
+  }
+  .ex-tools button:disabled { opacity: 0.3; }
+  .ex-edit input, .ex-edit textarea {
+    width: 100%; background: var(--field); border: 0; outline: 0; border-radius: 10px;
+    padding: 12px; font-size: 17px; display: block;
+  }
+  .ex-edit input { font-weight: 600; margin-bottom: 8px; }
+  .ex-edit textarea { font-size: 15px; line-height: 1.4; resize: none; min-height: 68px; color: rgba(255,255,255,0.85); }
+  .error { color: var(--danger); font-size: 15px; min-height: 20px; margin-top: 16px; }
+  #delete-program { color: var(--danger); margin-top: 12px; border-color: rgba(255,90,82,0.35); }
+  .editor-footer { padding-bottom: 12px; }
+
+  /* Spelare */
+  #player { justify-content: space-between; }
+  .phase-row { display: flex; justify-content: space-between; align-items: center; height: 44px; gap: 12px; }
+  .phase-right { display: flex; align-items: center; gap: 14px; }
+  /* På/Av-reglage */
+  .switch { position: relative; width: 44px; height: 26px; border-radius: 13px; background: var(--faint); flex-shrink: 0; transition: background .2s; }
+  .switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--dim); transition: transform .2s, background .2s; }
+  [aria-checked="true"] .switch { background: var(--fg); }
+  [aria-checked="true"] .switch::after { transform: translateX(18px); background: var(--bg); }
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 18px 0 8px; font-size: 17px; font-weight: 500; }
+  .toggle-row .state { color: var(--dim); font-size: 15px; margin-right: 10px; }
+  .toggle-row .right { display: flex; align-items: center; }
+  .mini-toggle { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: var(--dim); }
+  .mini-toggle .switch { width: 34px; height: 20px; }
+  .mini-toggle .switch::after { top: 2px; left: 2px; width: 16px; height: 16px; }
+  .mini-toggle[aria-checked="true"] .switch::after { transform: translateX(14px); }
+  .anim-select { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 14px; color: var(--dim); }
+  .anim-select select {
+    flex: 1; min-width: 0; background: var(--field); color: var(--fg); border: 0; border-radius: 10px;
+    padding: 10px 32px 10px 12px; font: inherit; font-size: 15px; -webkit-appearance: none; appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23999' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 12px center;
+  }
+  .phase { font-size: 15px; font-weight: 600; color: var(--dim); }
+  .progress { height: 2px; background: var(--faint); margin-top: 8px; }
+  .progress-fill { height: 100%; background: var(--fg); width: 0; transition: width 0.3s linear; }
+  .center { flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .p-head { margin-top: 30px; width: 100%; position: relative; z-index: 1; }
+  #player { position: relative; }
+  /* Siffran centreras i höjdled på hela skärmen */
+  .p-timebox { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+  .p-next:empty { display: none; }
+  /* Små skärmar: om siffran skulle krocka med texten läggs den mellan texten och knapparna */
+  #player.stacked .p-timebox { position: static; flex: 1; width: 100%; }
+  /* Animerad streckgubbe under beskrivningen */
+  .p-demo { display: none; width: 100%; height: 30vh; max-height: 240px; margin-top: 20px; justify-content: center; }
+  .p-demo svg { height: 100%; width: auto; overflow: visible; }
+  .d-line { fill: none; stroke: #f4f4f4; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+  .d-face { fill: none; stroke: #f4f4f4; stroke-width: 2.2; stroke-linecap: round; }
+  .d-eye { fill: #f4f4f4; }
+  /* Naiv stil: tunnare streck och stort huvud */
+  .naive .d-line { stroke-width: 2.1; }
+  .naive .d-face { stroke-width: 1.15; }
+  .d-prop { fill: none; stroke: rgba(255,255,255,0.35); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+  .d-floor { stroke: rgba(255,255,255,0.14); stroke-width: 2; stroke-linecap: round; }
+  #player.has-demo .p-demo { display: flex; }
+  #player.has-demo .p-timebox { position: static; flex: 1; width: 100%; }
+  #player.has-demo .p-time { font-size: min(34vw, 190px); }
+  .p-next { font-size: 15px; color: var(--dim); font-weight: 600; min-height: 18px; margin-bottom: 10px; }
+  .p-name { font-size: 20px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; word-break: break-word; }
+  .p-desc { font-size: 14px; color: var(--dim); margin-top: 8px; line-height: 1.45; }
+  .p-time {
+    font-size: min(64vw, 360px); font-weight: 400; letter-spacing: -0.05em; line-height: 1; white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .p-time.t-green { color: #39ff14; }
+  .p-time.t-red { color: #ff3b30; }
+  .controls { display: flex; gap: 6px; }
+  .controls button {
+    flex: 1; min-width: 0; height: 48px; border-radius: 24px; border: 1px solid var(--faint);
+    font-size: 14px; font-weight: 600; padding: 0 4px; white-space: nowrap; letter-spacing: -0.01em;
+  }
+  .controls #prev { flex: 1.25; }
+  .controls button:disabled { opacity: 0.35; }
+  @media (max-width: 360px) { .controls button { font-size: 12px; } .controls #prev { flex: 1.5; } }
+  .controls .main { background: var(--fg); color: var(--bg); border: 0; }
+  .paused .p-time { opacity: 0.35; }
+
+  /* Klart */
+  #done { justify-content: center; align-items: center; text-align: center; }
+  .done-title { font-size: 60px; font-weight: 800; letter-spacing: -0.04em; line-height: 1; margin-top: 8px; }
+  .done-sub { color: var(--dim); font-size: 18px; margin-top: 14px; }
+  #done .primary { max-width: 420px; }
+
+  /* Firande streckgubbe */
+  .cheer { width: 220px; height: 250px; overflow: visible; }
+  .cheer * { transform-box: view-box; }
+  .cheer .line { fill: none; stroke: #f4f4f4; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+  .cheer .body { animation: jump 1.1s cubic-bezier(.45,0,.55,1) infinite; transform-origin: 110px 230px; }
+  .cheer .arm-l { animation: wave-l 0.55s ease-in-out infinite alternate; transform-origin: 110px 112px; }
+  .cheer .arm-r { animation: wave-r 0.55s ease-in-out infinite alternate; transform-origin: 110px 112px; }
+  .cheer .leg-l { animation: tuck-l 1.1s cubic-bezier(.45,0,.55,1) infinite; transform-origin: 110px 162px; }
+  .cheer .leg-r { animation: tuck-r 1.1s cubic-bezier(.45,0,.55,1) infinite; transform-origin: 110px 162px; }
+  .cheer .shadow { fill: rgba(255,255,255,0.12); animation: shadow 1.1s cubic-bezier(.45,0,.55,1) infinite; transform-origin: 110px 236px; }
+  .cheer .spark { stroke: #fff; stroke-width: 5; stroke-linecap: round; animation: spark 1.1s ease-out infinite; }
+  .cheer .spark-r { animation-delay: 0.15s; }
+  @keyframes jump {
+    0%, 100% { transform: translateY(0) scaleY(1); }
+    12%      { transform: translateY(0) scaleY(0.92); }
+    45%      { transform: translateY(-48px) scaleY(1.03); }
+    75%      { transform: translateY(0) scaleY(1); }
+    82%      { transform: translateY(0) scaleY(0.95); }
+  }
+  @keyframes tuck-l { 0%, 25%, 75%, 100% { transform: rotate(0); } 45% { transform: rotate(18deg); } }
+  @keyframes tuck-r { 0%, 25%, 75%, 100% { transform: rotate(0); } 45% { transform: rotate(-18deg); } }
+  @keyframes wave-l { from { transform: rotate(-12deg); } to { transform: rotate(3deg); } }
+  @keyframes wave-r { from { transform: rotate(12deg); } to { transform: rotate(-3deg); } }
+  @keyframes shadow { 0%, 100%, 75% { transform: scaleX(1); opacity: 1; } 45% { transform: scaleX(0.55); opacity: 0.5; } }
+  @keyframes spark { 0%, 30% { opacity: 0; } 50% { opacity: 1; } 100% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .cheer * { animation: none !important; } }
+</style>
+</head>
+<body>
+
+<!-- Programlista -->
+<section id="list" class="screen active">
+  <h1>Träningsprogram</h1>
+  <div id="programs"></div>
+  <button class="secondary" id="new-program">+ Nytt program</button>
+</section>
+
+<!-- Programdetalj -->
+<section id="detail" class="screen">
+  <div class="topbar">
+    <button class="link" data-back>‹ Tillbaka</button>
+    <button class="link strong" id="edit-program">Redigera</button>
+  </div>
+  <div class="detail-name" id="d-name"></div>
+  <div class="settings" id="d-settings"></div>
+  <ol class="ex-list" id="d-list"></ol>
+  <button class="primary sticky" id="start">Starta</button>
+  <button class="toggle-row" id="d-anim" role="switch" aria-checked="true">
+    <span>Visa animation</span>
+    <span class="right"><span class="state" id="d-anim-state">På</span><span class="switch"></span></span>
+  </button>
+</section>
+
+<!-- Skapa / redigera program -->
+<section id="editor" class="screen">
+  <div class="topbar">
+    <button class="link" id="cancel-edit">Avbryt</button>
+    <button class="link strong" id="save-edit">Spara</button>
+  </div>
+  <input class="name-input" id="e-name" placeholder="Programmets namn" maxlength="60" autocomplete="off">
+  <div class="settings" id="e-settings"></div>
+  <div class="label" style="margin-bottom:12px">Övningar</div>
+  <div id="e-list"></div>
+  <button class="secondary" id="add-exercise">+ Lägg till övning</button>
+  <div class="error" id="e-error"></div>
+  <div class="editor-footer">
+    <button class="primary" id="save-edit-bottom" style="margin-top:12px">Spara program</button>
+    <button class="secondary" id="delete-program">Radera program</button>
+  </div>
+</section>
+
+<!-- Spelare -->
+<section id="player" class="screen">
+  <div>
+    <div class="phase-row">
+      <span class="phase" id="p-phase"></span>
+      <div class="phase-right">
+        <button class="mini-toggle" id="p-anim" role="switch" aria-checked="true" aria-label="Visa animation">Animation <span class="switch"></span></button>
+        <span class="phase" id="p-count"></span>
+      </div>
+    </div>
+    <div class="progress"><div class="progress-fill" id="p-bar"></div></div>
+  </div>
+  <div class="center">
+    <div class="p-head">
+      <div class="p-next" id="p-next"></div>
+      <div class="p-name" id="p-name"></div>
+      <div class="p-desc" id="p-desc"></div>
+    </div>
+    <div class="p-demo">
+      <svg viewBox="0 0 200 170" aria-hidden="true">
+        <defs>
+          <!-- ger linjerna en lätt handritad, ojämn karaktär -->
+          <filter id="d-sketch" x="-10%" y="-10%" width="120%" height="120%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4"/>
+            <feDisplacementMap in="SourceGraphic" scale="2.6"/>
+          </filter>
+        </defs>
+        <line class="d-floor" id="d-floor" x1="10" y1="161" x2="190" y2="161"/>
+        <path class="d-prop" id="d-props"/>
+        <g filter="url(#d-sketch)" id="d-fig">
+          <g id="d-far"><path class="d-line" id="d-armR"/><path class="d-line" id="d-legR"/></g>
+          <path class="d-line" id="d-legL"/>
+          <path class="d-line" id="d-torso"/>
+          <path class="d-line" id="d-armL"/>
+          <circle class="d-line" id="d-ball" r="9" style="display:none"/>
+          <g id="d-headg">
+            <ellipse class="d-line" id="d-skull" rx="11.5" ry="13"/>
+            <g id="d-face">
+              <circle class="d-eye" id="d-eye1" r="1.6"/>
+              <circle class="d-eye" id="d-eye2" r="1.6"/>
+              <path class="d-face" id="d-mouth"/>
+            </g>
+          </g>
+        </g>
+      </svg>
+    </div>
+    <div class="p-timebox"><div class="p-time" id="p-time"></div></div>
+  </div>
+  <div class="controls">
+    <button id="stop">Avsluta</button>
+    <button id="prev">Föregående</button>
+    <button id="skip">Nästa</button>
+    <button id="pause" class="main">Paus</button>
+  </div>
+</section>
+
+<!-- Klart -->
+<section id="done" class="screen">
+  <svg class="cheer" viewBox="0 0 220 250" aria-hidden="true">
+    <ellipse class="shadow" cx="110" cy="238" rx="46" ry="7"/>
+    <g class="body">
+      <!-- gnistor vid händerna -->
+      <g class="spark spark-l">
+        <line x1="36" y1="30" x2="24" y2="18"/><line x1="52" y1="18" x2="50" y2="2"/><line x1="30" y1="50" x2="14" y2="50"/>
+      </g>
+      <g class="spark spark-r">
+        <line x1="184" y1="30" x2="196" y2="18"/><line x1="168" y1="18" x2="170" y2="2"/><line x1="190" y1="50" x2="206" y2="50"/>
+      </g>
+      <!-- huvud -->
+      <circle class="line" cx="110" cy="64" r="29"/>
+      <!-- kropp -->
+      <path class="line" d="M110 94 C104 118 106 142 110 162"/>
+      <!-- armar i luften -->
+      <path class="line arm-l" d="M108 112 C86 106 66 86 54 48"/>
+      <path class="line arm-r" d="M108 112 C132 104 152 84 166 48"/>
+      <!-- ben -->
+      <path class="line leg-l" d="M110 162 C98 178 90 200 86 224 C80 227 74 228 68 227"/>
+      <path class="line leg-r" d="M110 162 C122 178 132 198 138 222 C144 225 150 226 156 225"/>
+    </g>
+  </svg>
+  <div class="done-title">Bra jobbat!</div>
+  <div class="done-sub" id="done-sub"></div>
+  <button class="primary" data-back style="margin-top:48px">Till programmen</button>
+</section>
+
+<script>
+// =====================================================================
+// Exempelprogram (används första gången appen öppnas)
+// =====================================================================
+const ARMCIRKLAR_DESC = 'Sträck ut armarna åt sidorna och gör cirklar, först små och sedan större. Byt riktning halvvägs. Värmer upp axlarna inför kast.';
+const SKRIDSKO_DESC = 'Hoppa i sidled från ett ben till det andra och landa mjukt med knät över foten. Börja lugnt och öka tempot.';
+const KC_SQUAT_DESC = 'Håll bollen med raka armar ovanför huvudet. Sänk långsamt med bröstet upp och pressa upp genom hälarna. Blir det tungt för axlarna, håll bollen framför bröstet.';
+const KC_BRIDGE_DESC = 'Ligg på rygg med hälarna på bollen och armarna längs sidorna. Pressa upp höften till en rak linje och sänk långsamt. Håll bollen stilla. Svårare: rulla bollen in mot rumpan och ut igen i toppläget.';
+const KC_ROLLOUT_DESC = 'Stå på knä med underarmarna på bollen. Spänn magen och rulla bollen långsamt framåt så långt du kan utan att svanken sjunker. Rulla tillbaka. Lättare: crunch med ländryggen mot bollen.';
+const KC_PASS_DESC = 'Ligg på rygg med bollen i händerna. Lyft armar och ben mot taket och lämna över bollen till fötterna. Sänk armar och ben mot golvet, kom tillbaka och lämna tillbaka bollen. Håll ländryggen mot golvet.';
+const DEFAULT_PROGRAMS = [
+  handbollsfys(),
+  karinsCore()
+];
+
+// Handbollsfys: styrkepass för en 13-årig handbollsspelare.
+// Inomhus, liten yta, inga redskap. 40 s arbete / 20 s vila, ca 36 min.
+// Uppvärmning (6) + 3 varv styrkecirkel (9 övningar) + nedvarvning (3).
+function handbollsfys() {
+  const warmup = [
+    { name: 'Jogg på stället', description: 'Lätt jogg med armcirklar framåt och bakåt. Bli varm i lugnt tempo.' },
+    { name: 'Försvarssteg', description: 'Låg försvarsställning. Glid två steg åt vardera håll utan att korsa fötterna, som i handbollsförsvaret.' },
+    { name: 'Utfall med rotation', description: 'Kliv fram i utfall och vrid överkroppen mot det främre benet. Växla ben.' },
+    { name: 'Armcirklar', description: ARMCIRKLAR_DESC },
+    { name: 'Skridskohopp', description: SKRIDSKO_DESC },
+    { name: 'Små hopp', description: 'Hoppa lätt på framfoten med mjuka knän. Tyst och snabbt.' }
+  ];
+  const circuit = [
+    { name: 'Knäböj', description: 'Sänk långsamt på tre sekunder, upp i normalt tempo. Knäna pekar åt samma håll som tårna.' },
+    { name: 'Armhävningar', description: 'Rak kropp från huvud till häl. Gå ner på knäna om tekniken börjar svikta.' },
+    { name: 'Bakåtutfall', description: 'Kliv bakåt och sänk knät mot golvet. Främre knät stannar över foten. Växla ben.' },
+    { name: 'Planka med axelklapp', description: 'I armhävningsposition, klappa växelvis motsatt axel. Höften ska vara stilla.' },
+    { name: 'Enbensfällning', description: 'Stå på ett ben, fäll överkroppen framåt med rak rygg och sträck det andra benet bakåt. Byt ben efter halva tiden.' },
+    { name: 'Upphopp med landning', description: 'Hoppa upp och landa mjukt på båda fötterna med knäna rakt fram. Stå still två sekunder innan nästa hopp.' },
+    { name: 'Höftlyft på ett ben', description: 'Ligg på rygg, ena foten i golvet och andra benet sträckt. Pressa upp höften. Byt ben efter halva tiden.' },
+    { name: 'Sidoplanka', description: 'Vila på underarmen med kroppen rak från huvud till fötter. Byt sida efter halva tiden.' },
+    { name: 'Y-T-W', description: 'Ligg på mage. Lyft armarna och forma ett Y, ett T och ett W. Stärker axlar och skulderblad inför kast.' }
+  ];
+  const cooldown = [
+    { name: 'Höftböjarstretch', description: 'Knästående utfall, skjut höften framåt tills det sträcker framsida höft. Byt sida efter halva tiden.' },
+    { name: 'Stretch baksida lår', description: 'Sitt med raka ben och luta dig framåt med rak rygg. Andas lugnt.' },
+    { name: 'Bröst- och axelstretch', description: 'Lägg underarmen mot en dörrkarm och vrid bort kroppen. Byt sida efter halva tiden.' }
+  ];
+  const rounds = [1, 2, 3].flatMap(n =>
+    circuit.map(e => ({ name: e.name, description: `Varv ${n} av 3. ${e.description}` })));
+  return {
+    id: 'handbollsfys',
+    name: 'Handbollsfys',
+    work: 40,
+    rest: 20,
+    exercises: [
+      ...warmup.map(e => ({ name: e.name, description: `Uppvärmning. ${e.description}` })),
+      ...rounds,
+      ...cooldown.map(e => ({ name: e.name, description: `Nedvarvning. ${e.description}` }))
+    ]
+  };
+}
+
+// Karins Core: core och allmän styrka för en kvinna kring 40.
+// Hemma på liten yta med en pilatesboll. 40 s arbete / 20 s vila, ca 25 min.
+// Uppvärmning (4) + 2 varv (9 övningar) + nedvarvning (3).
+function karinsCore() {
+  const warmup = [
+    { name: 'Knälyft i lugnt tempo', anim: 'highKnees', description: 'Marschera på stället och lyft knäna mot höfthöjd. Pendla med armarna.' },
+    { name: 'Kattkamel', anim: 'catCow', description: 'Stå på alla fyra. Runda ryggen upp mot taket och sänk den sedan mjukt mot golvet. Följ andningen.' },
+    { name: 'Armcirklar', anim: 'armCircles', description: 'Sträck ut armarna åt sidorna och gör cirklar, först små och sedan större. Byt riktning halvvägs.' },
+    { name: 'Knäböj', anim: 'squat', description: 'Lugna knäböj för att värma upp benen. Knäna pekar åt samma håll som tårna.' }
+  ];
+  const circuit = [
+    { name: 'Bakåtutfall', anim: 'reverseLunge', description: 'Kliv bakåt och sänk knät mot golvet. Främre knät stannar över foten. Växla ben.' },
+    { name: 'Höftlyft med fötterna på bollen', anim: 'bridgeFeetBall', description: KC_BRIDGE_DESC },
+    { name: 'Dead bug', anim: 'deadBug', description: 'Ligg på rygg med armarna mot taket och knäna i 90 grader. Sträck ut motsatt arm och ben långsamt utan att svanken lyfter från golvet. Växla sida.' },
+    { name: 'Armhävningar på knä', anim: 'kneePushups', description: 'Händerna under axlarna och knäna i golvet. Rak linje från huvud till knän. Sänk bröstet kontrollerat.' },
+    { name: 'Utrullning med boll', anim: 'ballRollout', description: KC_ROLLOUT_DESC },
+    { name: 'Knäböj med bollen ovanför huvudet', anim: 'squatOverhead', description: KC_SQUAT_DESC },
+    { name: 'Överlämning med boll', anim: 'ballPass', description: KC_PASS_DESC },
+    { name: 'Fågelhund', anim: 'birdDog', description: 'Stå på alla fyra. Sträck fram ena armen och bak motsatt ben, håll en sekund och växla. Håll ryggen stilla.' },
+    { name: 'Planka', anim: 'plank', description: 'Vila på underarmarna. Spänn magen och håll höften i linje med kroppen. Gå ner på knä vid behov.' }
+  ];
+  const cooldown = [
+    { name: 'Barnets position', anim: 'childPose', description: 'Sitt på hälarna och fäll fram överkroppen med armarna sträckta framåt. Andas lugnt och djupt.' },
+    { name: 'Höftböjarstretch', anim: 'hipFlexorStretch', description: 'Knästående utfall, skjut höften framåt tills det sträcker framsida höft. Byt sida efter halva tiden.' },
+    { name: 'Stretch baksida lår', anim: 'hamstringStretch', description: 'Sitt med raka ben och luta dig framåt med rak rygg. Andas lugnt.' }
+  ];
+  const tag = (list, prefix) => list.map(e => ({ ...e, description: `${prefix} ${e.description}` }));
+  return {
+    id: 'karins-core',
+    name: 'Karins Core',
+    work: 40,
+    rest: 20,
+    exercises: [
+      ...tag(warmup, 'Uppvärmning.'),
+      ...[1, 2].flatMap(n => tag(circuit, `Varv ${n} av 2.`)),
+      ...tag(cooldown, 'Nedvarvning.')
+    ]
+  };
+}
+
+const LIMITS = { work: [1, 600], rest: [0, 600] };
+const clone = o => JSON.parse(JSON.stringify(o));
+const clamp = (key, v) => Math.max(LIMITS[key][0], Math.min(LIMITS[key][1], Math.round(v) || 0));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const newId = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+// =====================================================================
+// Lagring
+// Sparas alltid i webbläsaren (localStorage). När appen körs inne i
+// Claude sparas programmen dessutom på ditt konto, så de finns kvar
+// även om webbläsardatan rensas.
+// =====================================================================
+const LS_KEY = 'traning.programs.v1';
+let programs = [];
+let localUpdatedAt = 0;
+let cloud = null;
+let writeChain = Promise.resolve();
+// Vilka exempelprogram som redan lagts in. Nya exempelprogram läggs till
+// en gång; ett program som användaren raderat kommer inte tillbaka.
+let seeded = DEFAULT_PROGRAMS.map(p => p.id);
+const ORIGINAL_DEFAULTS = ['snabbpass', 'styrka-uthallighet'];
+// Engångsändringar av sparad data. Varje ändring körs en gång per användare.
+let migrations = [];
+const MIGRATIONS = {
+  // Användaren bad om att passen "Test" och "Styrka & uthållighet" tas bort.
+  '2026-12-remove-test-styrka': () => {
+    programs = programs.filter(p => p.id !== 'styrka-uthallighet' &&
+      !['test', 'styrka & uthållighet'].includes(String(p.name || '').trim().toLowerCase()));
+  },
+  // Handbollsfys: "Bensving" ersätts av "Armcirklar" och "Larven" av "Skridskohopp".
+  '2026-12-handbollsfys-swap': () => {
+    const swap = {
+      'bensving': { name: 'Armcirklar', description: `Uppvärmning. ${ARMCIRKLAR_DESC}` },
+      'larven': { name: 'Skridskohopp', description: `Uppvärmning. ${SKRIDSKO_DESC}` }
+    };
+    programs.forEach(p => {
+      if (p.id !== 'handbollsfys') return;
+      p.exercises = p.exercises.map(e => swap[String(e.name || '').trim().toLowerCase()] ? { ...swap[String(e.name).trim().toLowerCase()] } : e);
+    });
+  },
+  // Karins Core: knäböj med bollen ovanför huvudet i stället för framför bröstet.
+  '2026-12-karins-core-knabojd-overhead': () => {
+    programs.forEach(p => {
+      if (p.id !== 'karins-core') return;
+      p.exercises = p.exercises.map(e => {
+        if (String(e.name || '').trim().toLowerCase() !== 'knäböj med boll') return e;
+        const prefix = (String(e.description || '').match(/^Varv \d+ av \d+\./) || [''])[0];
+        return { name: 'Knäböj med bollen ovanför huvudet', anim: 'squatOverhead', description: prefix ? `${prefix} ${KC_SQUAT_DESC}` : KC_SQUAT_DESC };
+      });
+    });
+  },
+  // Karins Core: bollen är stor, så tre övningar byts mot övningar för stor boll.
+  '2026-12-karins-core-stor-boll': () => {
+    const swap = {
+      'höftlyft med boll': { name: 'Höftlyft med fötterna på bollen', anim: 'bridgeFeetBall', description: KC_BRIDGE_DESC },
+      'crunch med boll': { name: 'Utrullning med boll', anim: 'ballRollout', description: KC_ROLLOUT_DESC },
+      'rysk twist med boll': { name: 'Överlämning med boll', anim: 'ballPass', description: KC_PASS_DESC }
+    };
+    programs.forEach(p => {
+      if (p.id !== 'karins-core') return;
+      p.exercises = p.exercises.map(e => {
+        const n = swap[String(e.name || '').trim().toLowerCase()];
+        if (!n) return e;
+        const prefix = (String(e.description || '').match(/^Varv \d+ av \d+\./) || [''])[0];
+        return { ...n, description: prefix ? `${prefix} ${n.description}` : n.description };
+      });
+    });
+  },
+  // Karins Core: knäböjen med bollen byter plats med bakåtutfall i varje varv.
+  '2026-12-karins-core-byt-ordning': () => {
+    programs.forEach(p => {
+      if (p.id !== 'karins-core') return;
+      const ex = p.exercises;
+      const round = e => (String(e.description || '').match(/^Varv \d+/) || [''])[0];
+      const isSq = e => String(e.name || '').trim().toLowerCase() === 'knäböj med bollen ovanför huvudet';
+      const isBl = e => String(e.name || '').trim().toLowerCase() === 'bakåtutfall';
+      ex.forEach((e, i) => {
+        if (!isSq(e)) return;
+        const j = ex.findIndex((f, k) => k > i && isBl(f) && round(f) === round(e));
+        if (j > i) [ex[i], ex[j]] = [ex[j], ex[i]];
+      });
+    });
+  },
+  // Användaren bad om att passet "Snabbpass" tas bort.
+  '2026-12-remove-snabbpass': () => {
+    programs = programs.filter(p => p.id !== 'snabbpass');
+  }
+};
+function runMigrations() {
+  let changed = false;
+  for (const id in MIGRATIONS) {
+    if (!migrations.includes(id)) { MIGRATIONS[id](); migrations.push(id); changed = true; }
+  }
+  return changed;
+}
+function addNewDefaults() {
+  let added = false;
+  DEFAULT_PROGRAMS.forEach(d => {
+    if (!seeded.includes(d.id)) {
+      seeded.push(d.id);
+      if (!programs.some(p => p.id === d.id)) programs.push(clone(d));
+      added = true;
+    }
+  });
+  return added;
+}
+
+function loadLocal() {
+  try {
+    const d = JSON.parse(localStorage.getItem(LS_KEY));
+    if (d && Array.isArray(d.programs)) { localUpdatedAt = d.updatedAt || 0; seeded = Array.isArray(d.seeded) ? d.seeded : ORIGINAL_DEFAULTS.slice(); migrations = Array.isArray(d.migrations) ? d.migrations : []; return d.programs; }
+  } catch {}
+  // Första gången: exempelprogrammen, med ev. tider från förra versionen.
+  const p = clone(DEFAULT_PROGRAMS);
+  try {
+    const old = JSON.parse(localStorage.getItem('traning.settings.v1')) || {};
+    p.forEach(x => { if (old[x.id]) { x.work = old[x.id].work ?? x.work; x.rest = old[x.id].rest ?? x.rest; } });
+  } catch {}
+  return p;
+}
+
+function persist() {
+  localUpdatedAt = Date.now();
+  const body = { programs, updatedAt: localUpdatedAt, seeded, migrations };
+  try { localStorage.setItem(LS_KEY, JSON.stringify(body)); } catch {}
+  if (cloud) {
+    const ref = cloud;
+    writeChain = writeChain.then(() => ref.set(body)).catch(e => {
+      if (e && (e.code === 'invalid_argument' || e.code === 'revoked' || e.code === 'not_granted')) cloud = null;
+    });
+  }
+}
+let persistTimer = null;
+function persistSoon() { clearTimeout(persistTimer); persistTimer = setTimeout(persist, 700); }
+
+async function connectCloud() {
+  try {
+    if (!window.claude || typeof window.claude.use !== 'function') return;
+    const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+    if (!db || !user) return;
+    const uid = await user.id();
+    if (!uid) return;
+    const ref = db.doc('data/users/' + uid + '/state');
+    const snap = await ref.get();
+    cloud = ref;
+    const d = snap.exists ? snap.data() : null;
+    if (d && Array.isArray(d.programs) && (d.updatedAt || 0) >= localUpdatedAt) {
+      programs = clone(d.programs);
+      localUpdatedAt = d.updatedAt || 0;
+      seeded = Array.isArray(d.seeded) ? d.seeded.slice() : ORIGINAL_DEFAULTS.slice();
+      migrations = Array.isArray(d.migrations) ? d.migrations.slice() : [];
+      const added = addNewDefaults(), migrated = runMigrations();
+      if (added || migrated) persist();
+      else { try { localStorage.setItem(LS_KEY, JSON.stringify({ programs, updatedAt: localUpdatedAt, seeded, migrations })); } catch {} }
+      refreshViews();
+    } else {
+      persist();
+    }
+  } catch {}
+}
+
+// =====================================================================
+// Navigering
+// =====================================================================
+const $ = id => document.getElementById(id);
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
+  window.scrollTo(0, 0);
+}
+const activeScreen = () => document.querySelector('.screen.active').id;
+const fmt = s => s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : String(s);
+const totalTime = p => p.exercises.length * p.work + Math.max(0, p.exercises.length - 1) * p.rest;
+const minutes = p => { const m = totalTime(p) / 60; return m < 1 ? '< 1 min' : `ca ${Math.round(m)} min`; };
+const findProgram = id => programs.find(p => p.id === id);
+
+function refreshViews() {
+  const s = activeScreen();
+  if (s === 'list') renderList();
+  else if (s === 'detail') { if (current && findProgram(current.id)) openProgram(current.id); else { renderList(); show('list'); } }
+}
+
+// ---------- Lista ----------
+const TIMER_ICON = `<svg class="timer-icon" viewBox="0 0 73.88 73.88" aria-hidden="true" fill="currentColor">
+  <path d="M36.94,0C16.57,0,0,16.57,0,36.94s16.57,36.94,36.94,36.94,36.94-16.57,36.94-36.94S57.31,0,36.94,0ZM36.94,69.88c-18.16,0-32.94-14.77-32.94-32.94S18.78,4,36.94,4s32.94,14.77,32.94,32.94-14.78,32.94-32.94,32.94Z"/>
+  <path d="M38.94,12.38h-4v25.7l16.9,10.02,2.04-3.44-14.94-8.86V12.38Z"/>
+</svg>`;
+function renderList() {
+  $('programs').innerHTML = programs.length ? programs.map(p => `
+    <button class="program" data-id="${esc(p.id)}">
+      <div class="program-info">
+        <div class="program-name">${esc(p.name)}</div>
+        <div class="program-meta">${p.exercises.length} övningar · ${p.work} s / ${p.rest} s vila</div>
+      </div>
+      <div class="program-time">${TIMER_ICON}<span>${minutes(p)}</span></div>
+    </button>`).join('')
+    : '<div class="empty">Inga program än. Skapa ditt första nedan.</div>';
+}
+$('programs').addEventListener('click', e => {
+  const b = e.target.closest('.program');
+  if (b) openProgram(b.dataset.id);
+});
+document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', () => { renderList(); show('list'); }));
+$('new-program').addEventListener('click', () => openEditor(null));
+
+// ---------- Stepper (1 s per steg, håll inne för att räkna snabbt) ----------
+function stepperHTML(key, label, value) {
+  return `<div class="setting">
+    <div class="label">${label}</div>
+    <div class="stepper" data-key="${key}">
+      <button data-d="-1" aria-label="Minska">−</button>
+      <label><input inputmode="numeric" pattern="[0-9]*" value="${value}" aria-label="${label} i sekunder"><span class="unit">s</span></label>
+      <button data-d="1" aria-label="Öka">+</button>
+    </div>
+  </div>`;
+}
+// target() returnerar objektet som ska ändras, onChange() körs efter varje ändring.
+function bindSteppers(container, target, onChange) {
+  container.querySelectorAll('.stepper').forEach(st => {
+    const key = st.dataset.key;
+    const input = st.querySelector('input');
+    const setVal = v => {
+      const obj = target();
+      obj[key] = clamp(key, v);
+      input.value = obj[key];
+      onChange();
+    };
+    st.querySelectorAll('button').forEach(btn => {
+      const d = +btn.dataset.d;
+      let delay = null, repeat = null, count = 0;
+      const stop = () => { clearTimeout(delay); clearInterval(repeat); delay = repeat = null; };
+      btn.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        stop();
+        count = 0;
+        setVal(target()[key] + d);
+        delay = setTimeout(() => {
+          repeat = setInterval(() => {
+            count++;
+            const step = count > 25 ? 5 : 1;   // går snabbare efter en stund
+            setVal(target()[key] + d * step);
+          }, 70);
+        }, 400);
+      });
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => btn.addEventListener(ev, stop));
+      btn.addEventListener('contextmenu', e => e.preventDefault());
+    });
+    input.addEventListener('focus', () => input.select());
+    input.addEventListener('change', () => setVal(parseInt(input.value, 10)));
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') input.blur(); });
+  });
+}
+
+// ---------- Detalj ----------
+let current = null;
+function openProgram(id) {
+  const p = findProgram(id);
+  if (!p) return;
+  current = p;
+  $('d-name').textContent = p.name;
+  $('d-list').innerHTML = p.exercises.map((e, i) =>
+    `<li><span class="ex-num">${i + 1}</span><div><div class="ex-name">${esc(e.name)}</div>${e.description ? `<div class="ex-desc">${esc(e.description)}</div>` : ''}</div></li>`
+  ).join('');
+  $('d-settings').innerHTML = stepperHTML('work', 'Övning', p.work) + stepperHTML('rest', 'Vila', p.rest);
+  bindSteppers($('d-settings'), () => current, persistSoon);
+  renderAnimToggles();
+  show('detail');
+}
+$('edit-program').addEventListener('click', () => current && openEditor(current.id));
+
+// ---------- Visa animation (På/Av, sparas per program) ----------
+function renderAnimToggles() {
+  const on = !current || current.showAnim !== false;
+  $('d-anim').setAttribute('aria-checked', on);
+  $('d-anim-state').textContent = on ? 'På' : 'Av';
+  $('p-anim').setAttribute('aria-checked', run ? run.p.showAnim !== false : on);
+}
+function setShowAnim(on) {
+  if (current) { if (on) delete current.showAnim; else current.showAnim = false; persist(); }
+  if (run) {
+    run.p.showAnim = on;
+    setDemo(run.p.exercises[run.index]);
+    run.lastShown = null;  // ritar om siffran i rätt storlek
+    tick();
+  }
+  renderAnimToggles();
+}
+$('d-anim').addEventListener('click', () => setShowAnim(current && current.showAnim === false));
+$('p-anim').addEventListener('click', () => setShowAnim(run && run.p.showAnim === false));
+
+// ---------- Val av animation i redigeraren ----------
+function autoOptionText(name) {
+  const k = autoAnim(name);
+  return k ? `Automatisk: ${ANIMS[k].label}` : 'Automatisk: ingen passande hittades';
+}
+function animSelectHTML(e) {
+  const opts = Object.entries(ANIMS)
+    .sort((a, b) => a[1].label.localeCompare(b[1].label, 'sv'))
+    .map(([k, a]) => `<option value="${k}" ${e.anim === k ? 'selected' : ''}>${esc(a.label)}</option>`).join('');
+  return `<select data-field="anim">
+    <option value="" ${!e.anim ? 'selected' : ''}>${esc(autoOptionText(e.name))}</option>
+    ${opts}
+    <option value="none" ${e.anim === 'none' ? 'selected' : ''}>Ingen animation</option>
+  </select>`;
+}
+
+// ---------- Redigera / skapa ----------
+let draft = null;          // kopia som redigeras
+let editingId = null;      // null = nytt program
+let deleteArmed = false;
+
+function openEditor(id) {
+  editingId = id;
+  const src = id ? findProgram(id) : null;
+  draft = src ? clone(src) : { id: newId(), name: '', work: 30, rest: 10, exercises: [{ name: '', description: '' }] };
+  $('e-name').value = draft.name;
+  $('e-settings').innerHTML = stepperHTML('work', 'Övning', draft.work) + stepperHTML('rest', 'Vila', draft.rest);
+  bindSteppers($('e-settings'), () => draft, () => {});
+  $('e-error').textContent = '';
+  $('delete-program').style.display = id ? '' : 'none';
+  disarmDelete();
+  renderExercises();
+  show('editor');
+  if (!id) setTimeout(() => $('e-name').focus(), 50);
+}
+
+function renderExercises() {
+  const n = draft.exercises.length;
+  $('e-list').innerHTML = draft.exercises.map((e, i) => `
+    <div class="ex-edit" data-i="${i}">
+      <div class="ex-edit-head">
+        <span class="label">Övning ${i + 1}</span>
+        <div class="ex-tools">
+          <button data-act="up" aria-label="Flytta upp" ${i === 0 ? 'disabled' : ''}>↑</button>
+          <button data-act="down" aria-label="Flytta ner" ${i === n - 1 ? 'disabled' : ''}>↓</button>
+          <button data-act="remove" aria-label="Ta bort">✕</button>
+        </div>
+      </div>
+      <input data-field="name" placeholder="Namn på övningen" value="${esc(e.name)}" maxlength="60" autocomplete="off">
+      <textarea data-field="description" placeholder="Beskrivning (valfri)" rows="2" maxlength="400">${esc(e.description)}</textarea>
+      <label class="anim-select">Animation ${animSelectHTML(e)}</label>
+    </div>`).join('');
+  $('e-list').querySelectorAll('textarea').forEach(autoGrow);
+}
+function autoGrow(t) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }
+
+$('e-name').addEventListener('input', e => { draft.name = e.target.value; });
+$('e-list').addEventListener('input', e => {
+  const card = e.target.closest('.ex-edit');
+  const field = e.target.dataset.field;
+  if (!card || !field) return;
+  draft.exercises[+card.dataset.i][field] = e.target.value;
+  if (e.target.tagName === 'TEXTAREA') autoGrow(e.target);
+  if (field === 'name') { const o = card.querySelector('select option[value=""]'); if (o) o.textContent = autoOptionText(e.target.value); }
+});
+$('e-list').addEventListener('change', e => {
+  if (e.target.tagName !== 'SELECT') return;
+  const card = e.target.closest('.ex-edit');
+  if (card) draft.exercises[+card.dataset.i].anim = e.target.value;
+});
+$('e-list').addEventListener('click', e => {
+  const btn = e.target.closest('[data-act]');
+  if (!btn) return;
+  const i = +btn.closest('.ex-edit').dataset.i;
+  const ex = draft.exercises;
+  if (btn.dataset.act === 'up' && i > 0) [ex[i - 1], ex[i]] = [ex[i], ex[i - 1]];
+  if (btn.dataset.act === 'down' && i < ex.length - 1) [ex[i + 1], ex[i]] = [ex[i], ex[i + 1]];
+  if (btn.dataset.act === 'remove') ex.splice(i, 1);
+  renderExercises();
+});
+$('add-exercise').addEventListener('click', () => {
+  draft.exercises.push({ name: '', description: '' });
+  renderExercises();
+  const inputs = $('e-list').querySelectorAll('input[data-field="name"]');
+  const last = inputs[inputs.length - 1];
+  last.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  last.focus();
+});
+
+function saveEditor() {
+  const name = draft.name.trim();
+  const exercises = draft.exercises
+    .map(e => ({ name: e.name.trim(), description: e.description.trim(), ...(e.anim ? { anim: e.anim } : {}) }))
+    .filter(e => e.name);
+  if (!name) { $('e-error').textContent = 'Ge programmet ett namn.'; $('e-name').focus(); return; }
+  if (!exercises.length) { $('e-error').textContent = 'Lägg till minst en övning med namn.'; return; }
+  const saved = { id: draft.id, name, work: clamp('work', draft.work), rest: clamp('rest', draft.rest), exercises };
+  if (draft.showAnim === false) saved.showAnim = false;
+  const idx = programs.findIndex(p => p.id === saved.id);
+  if (idx >= 0) programs[idx] = saved; else programs.push(saved);
+  persist();
+  openProgram(saved.id);
+}
+$('save-edit').addEventListener('click', saveEditor);
+$('save-edit-bottom').addEventListener('click', saveEditor);
+$('cancel-edit').addEventListener('click', () => {
+  if (editingId && findProgram(editingId)) openProgram(editingId);
+  else { renderList(); show('list'); }
+});
+
+function disarmDelete() { deleteArmed = false; $('delete-program').textContent = 'Radera program'; }
+$('delete-program').addEventListener('click', () => {
+  if (!deleteArmed) {
+    deleteArmed = true;
+    $('delete-program').textContent = 'Tryck igen för att radera';
+    setTimeout(disarmDelete, 3000);
+    return;
+  }
+  programs = programs.filter(p => p.id !== editingId);
+  persist();
+  current = null;
+  renderList();
+  show('list');
+});
+
+// =====================================================================
+// Ljud
+// =====================================================================
+let audio = null;
+function initAudio() {
+  try {
+    // Låter ljudet spelas även när iPhonen står på ljudlöst (nyare iOS-versioner).
+    if (navigator.audioSession) navigator.audioSession.type = 'playback';
+  } catch {}
+  try {
+    if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === 'suspended') audio.resume();
+  } catch {}
+}
+function beep(freq, dur) {
+  if (!audio) return;
+  try {
+    const t = audio.currentTime;
+    const osc = audio.createOscillator();
+    const gain = audio.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.6, t + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(gain).connect(audio.destination);
+    osc.start(t);
+    osc.stop(t + dur + 0.02);
+  } catch {}
+}
+const shortBeep = () => beep(1000, 0.15);   // pip, pip …
+const finalBeep = () => beep(520, 0.75);    // … piiip – dovare och längre, markerar avslut
+
+// =====================================================================
+// Håll skärmen tänd
+// =====================================================================
+let wakeLock = null;
+async function keepAwake() {
+  try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch {}
+}
+function releaseAwake() { try { wakeLock && wakeLock.release(); } catch {} wakeLock = null; }
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && run && !run.paused) keepAwake();
+});
+
+// =====================================================================
+// Spelare
+// Faser: 'ready' (3-2-1 före första övningen), 'work', 'rest'
+// =====================================================================
+let run = null, ticker = null;
+
+function startProgram() {
+  if (!current || !current.exercises.length) return;
+  initAudio();
+  keepAwake();
+  run = { p: clone(current), index: 0, phase: 'ready', endAt: 0, remainingMs: 0, lastShown: null, paused: false };
+  renderAnimToggles();
+  $('player').classList.remove('paused');
+  $('pause').textContent = 'Paus';
+  $('p-bar').style.width = '0%';
+  show('player');
+  enterPhase('ready', 3);
+  ticker = setInterval(tick, 50);
+}
+
+
+// =====================================================================
+// Övningsanimationer
+// Varje animation är ett antal poser (ledpunkter) som streckgubben rör
+// sig mellan. Koordinater i en ruta på 200 × 170, golvet ligger vid y≈158.
+// "side" = från sidan med ansiktet åt vänster (armen/benet längst bort
+// ritas svagare), "front" = framifrån, "top" = ovanifrån.
+// =====================================================================
+const lerpPose = (a, b, f) => { const o = {}; for (const k in a) o[k] = [a[k][0] + (b[k][0] - a[k][0]) * f, a[k][1] + (b[k][1] - a[k][1]) * f]; return o; };
+const movePose = (p, dx, dy) => { const o = {}; for (const k in p) o[k] = [p[k][0] + dx, p[k][1] + dy]; return o; };
+const shiftPose = (p, dy) => movePose(p, 0, dy);
+
+// ---- Grundposer ----
+const SIDE_STAND = {
+  head: [100, 30], sh: [100, 52], hip: [102, 100],
+  lE: [98, 76], lH: [97, 99], rE: [104, 76], rH: [105, 99],
+  lK: [99, 129], lF: [98, 158], rK: [105, 129], rF: [105, 158]
+};
+const FRONT_STAND = {
+  head: [100, 30], sh: [100, 52], hip: [100, 100],
+  lE: [91, 75], lH: [88, 98], rE: [109, 75], rH: [112, 98],
+  lK: [95, 129], lF: [94, 158], rK: [105, 129], rF: [106, 158]
+};
+const PL_BASE = {
+  head: [30, 103], sh: [54, 110], hip: [118, 134],
+  lE: [53, 133], lH: [52, 157], rE: [61, 133], rH: [60, 157],
+  lK: [148, 146], lF: [178, 157], rK: [146, 146], rF: [172, 157]
+};
+
+// ---- Jumping jacks ----
+const JJ_CLOSED = {
+  head: [100, 30], sh: [100, 50], hip: [100, 100],
+  lE: [91, 74], lH: [88, 98], rE: [109, 74], rH: [112, 98],
+  lK: [95, 129], lF: [94, 158], rK: [105, 129], rF: [106, 158]
+};
+const JJ_OPEN = {
+  head: [100, 30], sh: [100, 50], hip: [100, 100],
+  lE: [78, 36], lH: [64, 12], rE: [122, 36], rH: [136, 12],
+  lK: [84, 128], lF: [72, 158], rK: [116, 128], rF: [128, 158]
+};
+const JJ_AIR = shiftPose(lerpPose(JJ_CLOSED, JJ_OPEN, 0.5), -10);
+
+// ---- Planka med axelklapp ----
+const PL_TAP_NEAR = { ...PL_BASE, lE: [70, 141], lH: [47, 119] };
+const PL_TAP_FAR  = { ...PL_BASE, rE: [76, 141], rH: [51, 119] };
+
+// ---- Planka på underarmarna ----
+const FP_A = {
+  head: [32, 130], sh: [54, 136], hip: [118, 147],
+  lE: [54, 157], lH: [32, 157], rE: [60, 157], rH: [38, 157],
+  lK: [148, 152], lF: [178, 157], rK: [146, 152], rF: [172, 157]
+};
+const FP_B = { ...FP_A, hip: [118, 145], lK: [148, 151], rK: [146, 151] };
+
+// ---- Knäböj ----
+const SQ_DOWN = {
+  head: [86, 60], sh: [95, 82], hip: [118, 122],
+  lE: [78, 84], lH: [60, 84], rE: [80, 86], rH: [62, 86],
+  lK: [88, 128], lF: [98, 158], rK: [93, 128], rF: [104, 158]
+};
+
+// ---- Armhävningar ----
+const PU_DOWN = {
+  head: [32, 133], sh: [56, 138], hip: [118, 148],
+  lE: [76, 142], lH: [52, 157], rE: [82, 142], rH: [60, 157],
+  lK: [148, 152], lF: [178, 157], rK: [146, 152], rF: [172, 157]
+};
+
+// ---- Mountain climbers ----
+const MC_NEAR = { ...PL_BASE, hip: [116, 130], lK: [86, 138], lF: [110, 156] };
+const MC_FAR  = { ...PL_BASE, hip: [116, 130], rK: [90, 138], rF: [114, 156] };
+
+// ---- Utfall framåt ----
+const LU_L = {
+  head: [100, 54], sh: [102, 76], hip: [104, 124],
+  lE: [101, 99], lH: [100, 120], rE: [106, 99], rH: [106, 120],
+  lK: [74, 128], lF: [72, 158], rK: [120, 152], rF: [150, 158]
+};
+const LU_R = { ...LU_L, lK: [120, 152], lF: [150, 158], rK: [76, 128], rF: [74, 158] };
+
+// ---- Utfall med rotation (armarna framför bröstet vrids mot främre benet) ----
+const ROT_STAND = { ...SIDE_STAND, lE: [88, 66], lH: [74, 70], rE: [92, 68], rH: [78, 72] };
+const LUR_L = { ...LU_L, lE: [118, 72], lH: [134, 80], rE: [84, 72], rH: [68, 72] };
+const LUR_R = { ...LU_R, rE: [118, 72], rH: [134, 80], lE: [84, 72], lH: [68, 72] };
+
+// ---- Bakåtutfall ----
+const BL_L = {
+  head: [104, 54], sh: [106, 76], hip: [108, 124],
+  lE: [105, 99], lH: [104, 120], rE: [110, 99], rH: [110, 120],
+  lK: [126, 152], lF: [154, 158], rK: [80, 130], rF: [98, 158]
+};
+const BL_R = { ...BL_L, lK: [80, 130], lF: [98, 158], rK: [126, 152], rF: [154, 158] };
+
+// ---- Höftlyft (ligger på rygg, huvudet åt vänster) ----
+const HL_DOWN = {
+  head: [38, 147], sh: [60, 152], hip: [108, 152],
+  lE: [82, 156], lH: [104, 157], rE: [86, 156], rH: [108, 157],
+  lK: [128, 128], lF: [146, 158], rK: [132, 128], rF: [150, 158]
+};
+const HL_UP = {
+  head: [38, 147], sh: [60, 151], hip: [106, 124],
+  lE: [82, 156], lH: [104, 157], rE: [86, 156], rH: [108, 157],
+  lK: [136, 126], lF: [146, 158], rK: [140, 126], rF: [150, 158]
+};
+// På ett ben: det närmaste benet är sträckt
+const HL1_DOWN = { ...HL_DOWN, lK: [134, 142], lF: [160, 132] };
+const HL1_UP   = { ...HL_UP, lK: [134, 114], lF: [162, 104] };
+
+// ---- Höga knän (framifrån) ----
+const HK_L = {
+  head: [100, 28], sh: [100, 50], hip: [100, 98],
+  lE: [88, 74], lH: [86, 94], rE: [114, 64], rH: [108, 46],
+  lK: [88, 106], lF: [91, 134], rK: [105, 127], rF: [106, 156]
+};
+const HK_R = {
+  head: [100, 28], sh: [100, 50], hip: [100, 98],
+  lE: [86, 64], lH: [92, 46], rE: [112, 74], rH: [114, 94],
+  lK: [95, 127], lF: [94, 156], rK: [112, 106], rF: [109, 134]
+};
+
+// ---- Jogg på stället (framifrån) ----
+const JG_L = {
+  head: [100, 30], sh: [100, 52], hip: [100, 100],
+  lE: [90, 72], lH: [94, 60], rE: [110, 76], rH: [112, 94],
+  lK: [94, 117], lF: [96, 144], rK: [105, 129], rF: [106, 158]
+};
+const JG_R = {
+  head: [100, 30], sh: [100, 52], hip: [100, 100],
+  lE: [90, 76], lH: [88, 94], rE: [110, 72], rH: [106, 60],
+  lK: [95, 129], lF: [94, 158], rK: [106, 117], rF: [104, 144]
+};
+
+// ---- Försvarssteg (framifrån, låg ställning, glider i sidled) ----
+const DS_WIDE = {
+  head: [100, 52], sh: [100, 74], hip: [100, 118],
+  lE: [80, 66], lH: [70, 48], rE: [120, 66], rH: [130, 48],
+  lK: [78, 134], lF: [74, 158], rK: [122, 134], rF: [126, 158]
+};
+const DS_NARROW = { ...DS_WIDE, lK: [86, 138], lF: [88, 158], rK: [114, 138], rF: [112, 158] };
+
+// ---- Armcirklar (framifrån, armarna utsträckta åt sidorna ritar cirklar) ----
+const acPose = (ang) => {
+  const r = 11, cx = 56, cy = 52, c = Math.cos(ang), sn = Math.sin(ang);
+  const lH = [cx - r * c, cy - r * sn], rH = [200 - cx + r * c, cy - r * sn];
+  return { ...FRONT_STAND, lE: [(100 + lH[0]) / 2, (52 + lH[1]) / 2], lH, rE: [(100 + rH[0]) / 2, (52 + rH[1]) / 2], rH };
+};
+const AC_FRAMES = [0, 1, 2, 3, 4, 5].map(i => acPose(i * Math.PI / 3));
+
+// ---- Skridskohopp (framifrån, hopp i sidled från ben till ben) ----
+const SK_L = {
+  head: [92, 40], sh: [95, 62], hip: [100, 108],
+  lE: [80, 66], lH: [64, 58], rE: [102, 84], rH: [90, 102],
+  lK: [93, 134], lF: [96, 158], rK: [104, 130], rF: [84, 140]
+};
+const mirrorPose = p => { const o = {}; const sw = { lE: 'rE', rE: 'lE', lH: 'rH', rH: 'lH', lK: 'rK', rK: 'lK', lF: 'rF', rF: 'lF' };
+  for (const k in p) o[sw[k] || k] = [200 - p[k][0], p[k][1]]; return o; };
+const SK_LEFT = movePose(SK_L, -30, 0);
+const SK_RIGHT = movePose(mirrorPose(SK_L), 30, 0);
+const SK_AIR = shiftPose(lerpPose(SK_LEFT, SK_RIGHT, 0.5), -14);
+
+// ---- Bensving (handen mot väggen) ----
+const BS_FWD = {
+  ...SIDE_STAND, lE: [82, 62], lH: [64, 62],
+  lK: [80, 120], lF: [60, 140], rK: [104, 129], rF: [104, 158]
+};
+const BS_BACK = { ...BS_FWD, lK: [122, 122], lF: [142, 142] };
+
+// ---- Larven ----
+const LV_STAND = movePose(SIDE_STAND, 48, 0);
+const LV_FOLD = {
+  head: [121, 147], sh: [128, 134], hip: [154, 98],
+  lE: [114, 144], lH: [104, 157], rE: [118, 144], rH: [108, 157],
+  lK: [152, 128], lF: [150, 158], rK: [156, 128], rF: [155, 158]
+};
+const LV_PLANK = {
+  head: [34, 108], sh: [56, 114], hip: [104, 132],
+  lE: [56, 136], lH: [56, 157], rE: [62, 136], rH: [62, 157],
+  lK: [128, 144], lF: [150, 157], rK: [132, 144], rF: [155, 157]
+};
+
+// ---- Små hopp (framifrån) ----
+const SH_LAND = {
+  head: [100, 33], sh: [100, 55], hip: [100, 103],
+  lE: [91, 78], lH: [88, 100], rE: [109, 78], rH: [112, 100],
+  lK: [93, 131], lF: [94, 158], rK: [107, 131], rF: [106, 158]
+};
+const SH_UP = shiftPose(FRONT_STAND, -9);
+
+// ---- Enbensfällning (står på bortre benet, närmaste benet lyfts bakåt) ----
+const EF_STAND = { ...SIDE_STAND, lK: [110, 126], lF: [118, 148] };
+const EF_HINGE = {
+  head: [38, 92], sh: [60, 96], hip: [104, 102],
+  lE: [60, 118], lH: [60, 140], rE: [66, 118], rH: [66, 140],
+  lK: [132, 100], lF: [160, 98], rK: [100, 130], rF: [98, 158]
+};
+
+// ---- Upphopp med landning ----
+const UJ_CROUCH = {
+  head: [92, 52], sh: [98, 74], hip: [114, 114],
+  lE: [110, 88], lH: [122, 104], rE: [114, 88], rH: [126, 104],
+  lK: [88, 136], lF: [100, 158], rK: [92, 136], rF: [105, 158]
+};
+const UJ_AIR = shiftPose({ ...SIDE_STAND, lE: [80, 44], lH: [60, 34], rE: [84, 44], rH: [64, 34] }, -14);
+
+// ---- Burpees ----
+const BU_SQ = {
+  head: [64, 96], sh: [80, 108], hip: [112, 132],
+  lE: [72, 130], lH: [68, 157], rE: [78, 130], rH: [74, 157],
+  lK: [86, 138], lF: [100, 158], rK: [90, 138], rF: [105, 158]
+};
+const BU_PLANK = {
+  head: [44, 104], sh: [68, 110], hip: [118, 130],
+  lE: [68, 133], lH: [68, 157], rE: [74, 133], rH: [74, 157],
+  lK: [148, 144], lF: [182, 157], rK: [146, 144], rF: [178, 157]
+};
+
+// ---- Dips mot stol (stolen ritas bakom) ----
+const DP_UP = {
+  head: [102, 70], sh: [106, 92], hip: [100, 140],
+  lE: [110, 105], lH: [112, 118], rE: [114, 105], rH: [116, 118],
+  lK: [72, 132], lF: [64, 158], rK: [74, 134], rF: [68, 158]
+};
+const DP_DOWN = {
+  head: [102, 90], sh: [106, 112], hip: [100, 154],
+  lE: [126, 108], lH: [112, 118], rE: [130, 108], rH: [116, 118],
+  lK: [72, 140], lF: [64, 158], rK: [74, 142], rF: [68, 158]
+};
+
+// ---- Sidoplanka (framifrån) ----
+const SP_A = {
+  head: [22, 129], sh: [44, 134], hip: [96, 146],
+  lE: [42, 157], lH: [58, 157], rE: [48, 112], rH: [50, 90],
+  lK: [128, 151], lF: [160, 157], rK: [128, 149], rF: [160, 154]
+};
+const SP_B = { ...SP_A, hip: [96, 150], lK: [128, 153], rK: [128, 151] };
+
+// ---- Y-T-W (ovanifrån, ligger på mage) ----
+const YTW_BODY = { head: [100, 28], sh: [100, 48], hip: [100, 100], lK: [94, 128], lF: [92, 156], rK: [106, 128], rF: [108, 156] };
+const YTW_Y = { ...YTW_BODY, lE: [80, 30], lH: [62, 12], rE: [120, 30], rH: [138, 12] };
+const YTW_T = { ...YTW_BODY, lE: [76, 50], lH: [52, 50], rE: [124, 50], rH: [148, 50] };
+const YTW_W = { ...YTW_BODY, lE: [80, 64], lH: [70, 42], rE: [120, 64], rH: [130, 42] };
+
+// ---- Höftböjarstretch (knästående utfall) ----
+const HF_A = {
+  head: [104, 58], sh: [104, 80], hip: [106, 128],
+  lE: [96, 104], lH: [82, 124], rE: [100, 104], rH: [86, 124],
+  lK: [78, 130], lF: [78, 158], rK: [126, 152], rF: [158, 157]
+};
+const HF_B = {
+  head: [98, 62], sh: [98, 84], hip: [96, 132],
+  lE: [86, 108], lH: [72, 128], rE: [90, 108], rH: [76, 128],
+  lK: [70, 130], lF: [78, 158], rK: [122, 154], rF: [156, 157]
+};
+
+// ---- Stretch baksida lår (sittande) ----
+const HS_UP = {
+  head: [134, 84], sh: [132, 106], hip: [130, 154],
+  lE: [124, 128], lH: [112, 146], rE: [128, 128], rH: [116, 146],
+  lK: [100, 155], lF: [72, 155], rK: [102, 153], rF: [74, 153]
+};
+const HS_FOLD = {
+  ...HS_UP, head: [80, 128], sh: [100, 132],
+  lE: [86, 140], lH: [74, 148], rE: [90, 140], rH: [78, 148]
+};
+
+// ---- Bröst- och axelstretch (underarmen mot en dörrkarm) ----
+const CS_A = { ...SIDE_STAND, lE: [72, 54], lH: [72, 30] };
+const CS_B = { ...CS_A, head: [106, 32], sh: [104, 54], hip: [104, 100] };
+
+// ---- Med pilatesboll (punkten "ball" ritas som en liten boll) ----
+const SQB_UP = { ...SIDE_STAND, lE: [88, 70], lH: [80, 78], rE: [92, 72], rH: [84, 80], ball: [72, 76] };
+const SQB_DOWN = { ...SQ_DOWN, lE: [80, 84], lH: [66, 86], rE: [82, 86], rH: [68, 88], ball: [58, 84] };
+const BB_DOWN = { ...HL_DOWN, ball: [131, 126] };
+const BB_UP = { ...HL_UP, ball: [139, 124] };
+
+// ---- Kattkamel (på alla fyra; "spine" böjer ryggen) ----
+const ALL4 = {
+  head: [46, 104], sh: [66, 112], hip: [124, 126], spine: [95, 119],
+  lE: [66, 134], lH: [66, 157], rE: [72, 134], rH: [72, 157],
+  lK: [126, 156], lF: [158, 156], rK: [130, 156], rF: [162, 156]
+};
+const CC_CAT = { ...ALL4, spine: [95, 105], head: [50, 122] };
+const CC_COW = { ...ALL4, spine: [95, 132], head: [44, 94] };
+
+// ---- Fågelhund ----
+const BD_A = { ...ALL4, lE: [44, 110], lH: [20, 108], rK: [152, 122], rF: [180, 120] };
+const BD_B = { ...ALL4, rE: [48, 110], rH: [24, 108], lK: [150, 122], lF: [178, 120] };
+
+// ---- Dead bug (på rygg, huvudet åt vänster) ----
+const DB_BASE = {
+  head: [40, 146], sh: [62, 150], hip: [112, 150],
+  lE: [64, 126], lH: [66, 102], rE: [68, 126], rH: [70, 102],
+  lK: [114, 120], lF: [142, 120], rK: [118, 121], rF: [146, 121]
+};
+const DB_A = { ...DB_BASE, lE: [42, 140], lH: [20, 146], rK: [140, 144], rF: [168, 150] };
+const DB_B = { ...DB_BASE, rE: [46, 140], rH: [24, 146], lK: [140, 144], lF: [168, 150] };
+
+// ---- Crunch med boll ----
+const CR_DOWN = {
+  head: [40, 146], sh: [62, 150], hip: [112, 150],
+  lE: [76, 138], lH: [90, 128], rE: [80, 138], rH: [94, 128], ball: [98, 124],
+  lK: [128, 128], lF: [146, 158], rK: [132, 128], rF: [150, 158]
+};
+const CR_UP = {
+  ...CR_DOWN, head: [54, 108], sh: [70, 126],
+  lE: [90, 118], lH: [108, 112], rE: [94, 118], rH: [112, 112], ball: [118, 108]
+};
+
+// ---- Rysk twist med boll (framifrån, sittande) ----
+const RT_C = {
+  head: [100, 82], sh: [100, 104], hip: [100, 150],
+  lE: [88, 116], lH: [94, 128], rE: [112, 116], rH: [106, 128], ball: [100, 130],
+  lK: [84, 132], lF: [80, 146], rK: [116, 132], rF: [120, 146]
+};
+const RT_L = { ...RT_C, head: [94, 82], sh: [96, 104], lE: [82, 118], lH: [70, 130], rE: [94, 120], rH: [76, 132], ball: [70, 134] };
+const RT_R = { ...RT_C, head: [106, 82], sh: [104, 104], lE: [106, 120], lH: [124, 132], rE: [118, 118], rH: [130, 130], ball: [130, 134] };
+
+// ---- Barnets position ----
+const CP_A = {
+  head: [56, 146], sh: [78, 142], hip: [124, 130],
+  lE: [56, 152], lH: [32, 157], rE: [60, 152], rH: [36, 157],
+  lK: [100, 156], lF: [130, 156], rK: [104, 156], rF: [134, 156]
+};
+const CP_B = { ...CP_A, hip: [127, 134], sh: [75, 145], lE: [53, 153], lH: [29, 157], rE: [57, 153], rH: [33, 157] };
+
+// ---- Armhävningar på knä ----
+const KP_UP = {
+  head: [40, 106], sh: [62, 114], hip: [114, 136],
+  lE: [62, 136], lH: [62, 157], rE: [68, 136], rH: [68, 157],
+  lK: [140, 156], lF: [164, 140], rK: [138, 156], rF: [160, 142]
+};
+const KP_DOWN = {
+  ...KP_UP, head: [40, 134], sh: [62, 140], hip: [114, 148],
+  lE: [82, 144], lH: [58, 157], rE: [88, 144], rH: [64, 157]
+};
+
+// ---- Stor pilatesboll ----
+// Höftlyft med fötterna på bollen (på rygg, bollen ligger still)
+const FB_DOWN = {
+  head: [40, 146], sh: [60, 152], hip: [108, 150],
+  lE: [82, 156], lH: [104, 157], rE: [86, 156], rH: [108, 157],
+  lK: [124, 126], lF: [148, 116], rK: [128, 127], rF: [152, 117], ball: [154, 136]
+};
+const FB_UP = { ...FB_DOWN, hip: [106, 126], lK: [128, 108], lF: [150, 116], rK: [132, 109], rF: [154, 117] };
+
+// Utrullning (på knä, underarmarna på bollen)
+const RO_IN = {
+  head: [80, 78], sh: [92, 100], hip: [126, 126],
+  lE: [74, 114], lH: [54, 118], rE: [78, 115], rH: [58, 119],
+  lK: [130, 156], lF: [160, 156], rK: [134, 156], rF: [164, 156], ball: [70, 136]
+};
+const RO_OUT = {
+  head: [52, 92], sh: [64, 118], hip: [116, 138],
+  lE: [42, 114], lH: [22, 118], rE: [46, 115], rH: [26, 119],
+  lK: [130, 156], lF: [160, 156], rK: [134, 156], rF: [164, 156], ball: [38, 136]
+};
+
+// Överlämning (på rygg, bollen går mellan händer och fötter)
+const BP_HANDS_UP = {
+  head: [40, 146], sh: [62, 150], hip: [112, 150],
+  lE: [64, 126], lH: [66, 104], rE: [68, 126], rH: [70, 104],
+  lK: [114, 122], lF: [116, 94], rK: [118, 122], rF: [120, 94], ball: [68, 86]
+};
+const BP_PASS = {
+  ...BP_HANDS_UP, lE: [80, 122], lH: [94, 102], rE: [84, 122], rH: [98, 102],
+  lK: [106, 122], lF: [100, 96], rK: [110, 122], rF: [104, 96], ball: [98, 82]
+};
+const BP_FEET_UP = { ...BP_HANDS_UP, ball: [118, 76] };
+const BP_FEET_LOW = {
+  ...BP_HANDS_UP, lE: [44, 138], lH: [26, 128], rE: [48, 138], rH: [30, 128],
+  lK: [134, 130], lF: [150, 110], rK: [138, 131], rF: [154, 111], ball: [162, 96]
+};
+const BP_HANDS_LOW = {
+  ...BP_HANDS_UP, lE: [40, 136], lH: [16, 122], rE: [44, 137], rH: [20, 123],
+  lK: [136, 134], lF: [160, 124], rK: [140, 135], rF: [164, 125], ball: [5, 108]
+};
+
+// Knäböj med stor boll ovanför huvudet (armarna lite framåt så att de syns bredvid huvudet)
+const SQO_UP = { ...SIDE_STAND, head: [100, 28], lE: [82, 34], lH: [74, 13], rE: [85, 35], rH: [77, 14], ball: [70, -3] };
+const SQO_DOWN = { ...SQ_DOWN, head: [92, 58], lE: [70, 64], lH: [60, 43], rE: [73, 65], rH: [63, 44], ball: [54, 27] };
+
+// ---- Bibliotek ----
+// label: namn i redigeraren. match: nyckelord som kopplar en övning till
+// animationen automatiskt (första träffen i listan vinner).
+const FEET_FRONT = { l: [-7, 0], r: [7, 0] };
+const FEET_SIDE = { l: [-7, 0], r: [-7, 0] };
+const FEET_TOES = { l: [4, -8], r: [4, -8] };
+const ANIMS = {
+  squatOverhead: { label: 'Knäböj med bollen ovanför huvudet', match: ['ovanför huvudet', 'overhead squat'],
+    view: 'side', ballR: 15, feet: FEET_SIDE, frames: [SQO_UP, SQO_DOWN], durations: [1000, 700] },
+  bridgeFeetBall: { label: 'Höftlyft med fötterna på bollen', match: ['fötterna på bollen', 'hälarna på bollen', 'bollrull', 'hamstring curl'],
+    view: 'side', headTilt: 90, ballR: 21, feet: { l: [2, -6], r: [2, -6] }, frames: [FB_DOWN, FB_UP, FB_UP], durations: [800, 400, 800] },
+  ballRollout: { label: 'Utrullning med boll', match: ['utrullning', 'rollout', 'roll-out', 'roll out'],
+    view: 'side', headTilt: -20, ballR: 21, feet: { l: [0, 0], r: [0, 0] }, frames: [RO_IN, RO_OUT, RO_OUT], durations: [1000, 300, 1000] },
+  ballPass: { label: 'Överlämning med boll', match: ['överlämning', 'ball pass'],
+    view: 'side', headTilt: 90, ballR: 15, feet: { l: [4, -4], r: [4, -4] },
+    frames: [BP_HANDS_UP, BP_PASS, BP_FEET_UP, BP_FEET_LOW, BP_FEET_UP, BP_PASS, BP_HANDS_UP, BP_HANDS_LOW],
+    durations: [500, 500, 500, 600, 500, 500, 500, 600] },
+  catCow: { label: 'Kattkamel', match: ['kattkamel', 'katt', 'cat cow', 'cat-cow'],
+    view: 'side', feet: { l: [0, 0], r: [0, 0] }, frames: [CC_CAT, CC_COW], durations: [1100, 1100] },
+  birdDog: { label: 'Fågelhund', match: ['fågelhund', 'fågel-hund', 'bird dog', 'birddog'],
+    view: 'side', feet: { l: [3, -6], r: [3, -6] }, frames: [ALL4, BD_A, BD_A, ALL4, BD_B, BD_B], durations: [600, 400, 600, 600, 400, 600] },
+  deadBug: { label: 'Dead bug', match: ['dead bug', 'döda insekten'],
+    view: 'side', headTilt: 90, feet: { l: [6, 0], r: [6, 0] }, frames: [DB_BASE, DB_A, DB_BASE, DB_B], durations: [700, 700, 700, 700] },
+  crunch: { label: 'Crunch med boll', match: ['crunch', 'situp', 'sit-up', 'sit up', 'magböj'],
+    view: 'side', headTilt: 70, feet: { l: [7, 0], r: [7, 0] }, frames: [CR_DOWN, CR_UP, CR_UP], durations: [700, 300, 700] },
+  russianTwist: { label: 'Rysk twist med boll', match: ['rysk twist', 'russian twist', 'twist'],
+    view: 'front', feet: { l: [-6, 2], r: [6, 2] }, frames: [RT_C, RT_L, RT_C, RT_R], durations: [500, 500, 500, 500] },
+  childPose: { label: 'Barnets position', match: ['barnets position', 'child', 'vilopos'],
+    view: 'side', headTilt: -60, feet: { l: [0, 0], r: [0, 0] }, frames: [CP_A, CP_B], durations: [1600, 1600] },
+  jumpingJacks: { label: 'Jumping jacks', match: ['jumping jack', 'stjärnhopp', 'hampelmann'],
+    view: 'front', feet: FEET_FRONT, frames: [JJ_CLOSED, JJ_AIR, JJ_OPEN, JJ_AIR], durations: [180, 180, 180, 180] },
+  plankShoulderTap: { label: 'Planka med axelklapp', match: ['axelklapp', 'shoulder tap'],
+    view: 'side', headTilt: -15, feet: FEET_TOES,
+    frames: [PL_BASE, PL_TAP_NEAR, PL_TAP_NEAR, PL_BASE, PL_TAP_FAR, PL_TAP_FAR], durations: [320, 160, 320, 320, 160, 320] },
+  mountainClimbers: { label: 'Mountain climbers', match: ['mountain climber', 'bergsklättr', 'klättr'],
+    view: 'side', headTilt: -15, feet: FEET_TOES, frames: [MC_NEAR, MC_FAR], durations: [260, 260] },
+  burpees: { label: 'Burpees', match: ['burpee'],
+    view: 'side', feet: FEET_SIDE, frames: [SIDE_STAND, BU_SQ, BU_PLANK, BU_SQ, UJ_AIR], durations: [350, 300, 450, 300, 350] },
+  kneePushups: { label: 'Armhävningar på knä', match: ['armhävningar på knä', 'armhävning på knä', 'knee push'],
+    view: 'side', headTilt: -15, feet: { l: [4, -7], r: [4, -7] }, frames: [KP_UP, KP_DOWN], durations: [700, 700] },
+  pushups: { label: 'Armhävningar', match: ['armhävning', 'push-up', 'pushup', 'push up'],
+    view: 'side', headTilt: -15, feet: FEET_TOES, frames: [PL_BASE, PU_DOWN], durations: [700, 700] },
+  dips: { label: 'Dips mot stol', match: ['dips', 'dip '],
+    view: 'side', feet: FEET_SIDE, props: 'M104 118 H148 M108 118 V160 M144 118 V160 M148 118 V80',
+    frames: [DP_UP, DP_DOWN], durations: [700, 700] },
+  sidePlank: { label: 'Sidoplanka', match: ['sidoplanka', 'side plank'],
+    view: 'front', headTilt: -15, feet: { l: [0, 0], r: [0, 0] }, frames: [SP_A, SP_B], durations: [1100, 1100] },
+  plank: { label: 'Planka', match: ['planka', 'plank'],
+    view: 'side', headTilt: -15, feet: FEET_TOES, frames: [FP_A, FP_B], durations: [1100, 1100] },
+  squatJump: { label: 'Upphopp med landning', match: ['upphopp', 'knäböjshopp', 'squat jump', 'jump squat', 'hopp med landning'],
+    view: 'side', feet: FEET_SIDE, frames: [SIDE_STAND, UJ_CROUCH, UJ_AIR, UJ_CROUCH, SIDE_STAND], durations: [400, 220, 260, 300, 800] },
+  squatBall: { label: 'Knäböj med boll', match: ['knäböj med boll', 'squat med boll'],
+    view: 'side', feet: FEET_SIDE, frames: [SQB_UP, SQB_DOWN], durations: [1000, 700] },
+  squat: { label: 'Knäböj', match: ['knäböj', 'squat', 'väggsitt', 'sumo'],
+    view: 'side', feet: FEET_SIDE, frames: [SIDE_STAND, SQ_DOWN], durations: [1000, 700] },
+  reverseLunge: { label: 'Bakåtutfall', match: ['bakåtutfall', 'reverse lunge', 'utfall bakåt'],
+    view: 'side', feet: FEET_SIDE, frames: [SIDE_STAND, BL_L, SIDE_STAND, BL_R], durations: [550, 450, 550, 450] },
+  lungeRotation: { label: 'Utfall med rotation', match: ['utfall med rotation', 'lunge with rotation', 'lunge twist'],
+    view: 'side', feet: FEET_SIDE, frames: [ROT_STAND, LUR_L, ROT_STAND, LUR_R], durations: [550, 450, 550, 450] },
+  lunge: { label: 'Utfall', match: ['utfall', 'lunge'],
+    view: 'side', feet: FEET_SIDE, frames: [SIDE_STAND, LU_L, SIDE_STAND, LU_R], durations: [550, 450, 550, 450] },
+  singleLegBridge: { label: 'Höftlyft på ett ben', match: ['höftlyft på ett ben', 'enbenshöftlyft', 'enbens höftlyft', 'single leg bridge', 'single leg glute'],
+    view: 'side', headTilt: 90, feet: { l: [6, -3], r: [7, 0] }, frames: [HL1_DOWN, HL1_UP, HL1_UP], durations: [800, 400, 800] },
+  bridgeBall: { label: 'Höftlyft med boll', match: ['höftlyft med boll', 'bäckenlyft med boll'],
+    view: 'side', headTilt: 90, feet: { l: [7, 0], r: [7, 0] }, frames: [BB_DOWN, BB_UP, BB_UP], durations: [800, 400, 800] },
+  gluteBridge: { label: 'Höftlyft', match: ['höftlyft', 'bäckenlyft', 'glute bridge', 'bridge'],
+    view: 'side', headTilt: 90, feet: { l: [7, 0], r: [7, 0] }, frames: [HL_DOWN, HL_UP, HL_UP], durations: [800, 400, 800] },
+  highKnees: { label: 'Höga knän', match: ['höga knän', 'high knee'],
+    view: 'front', feet: FEET_FRONT, frames: [HK_L, HK_R], durations: [280, 280] },
+  jog: { label: 'Jogg på stället', match: ['jogg', 'spring', 'löp', 'jog', 'run'],
+    view: 'front', feet: FEET_FRONT, frames: [JG_L, JG_R], durations: [300, 300] },
+  armCircles: { label: 'Armcirklar', match: ['armcirkl', 'arm circle', 'armsving'],
+    view: 'front', feet: FEET_FRONT, frames: AC_FRAMES, durations: [170, 170, 170, 170, 170, 170] },
+  skaterJumps: { label: 'Skridskohopp', match: ['skridsko', 'skater'],
+    view: 'front', feet: FEET_FRONT, frames: [SK_LEFT, SK_AIR, SK_RIGHT, SK_AIR], durations: [300, 260, 300, 260] },
+  defenseSlide: { label: 'Försvarssteg', match: ['försvarssteg', 'sidsteg', 'sidled', 'shuffle'],
+    view: 'front', feet: FEET_FRONT,
+    frames: [DS_WIDE, movePose(DS_NARROW, -12, 0), movePose(DS_WIDE, -24, 0), movePose(DS_NARROW, -12, 0),
+             DS_WIDE, movePose(DS_NARROW, 12, 0), movePose(DS_WIDE, 24, 0), movePose(DS_NARROW, 12, 0)],
+    durations: [170, 170, 170, 170, 170, 170, 170, 170] },
+  legSwing: { label: 'Bensving', match: ['bensving', 'leg swing'],
+    view: 'side', feet: FEET_SIDE, props: 'M60 16 V160', frames: [BS_FWD, BS_BACK], durations: [550, 550] },
+  inchworm: { label: 'Larven', match: ['larv', 'inchworm'],
+    view: 'side', feet: FEET_SIDE, frames: [LV_STAND, LV_FOLD, LV_PLANK, LV_FOLD], durations: [700, 900, 700, 900] },
+  smallHops: { label: 'Små hopp', match: ['små hopp', 'hopp på stället', 'hopprep', 'skipping', 'pogo'],
+    view: 'front', feet: FEET_FRONT, frames: [SH_LAND, SH_UP], durations: [170, 170] },
+  singleLegHinge: { label: 'Enbensfällning', match: ['enbensfällning', 'fällning', 'marklyft', 'rdl', 'deadlift'],
+    view: 'side', feet: FEET_SIDE, frames: [EF_STAND, EF_HINGE, EF_HINGE], durations: [900, 900, 400] },
+  ytw: { label: 'Y-T-W', match: ['y-t-w', 'ytw', 'y t w'],
+    view: 'top', face: 'none', floor: false, feet: { l: [0, 3], r: [0, 3] },
+    frames: [YTW_Y, YTW_Y, YTW_T, YTW_T, YTW_W, YTW_W], durations: [500, 350, 500, 350, 500, 350] },
+  hipFlexorStretch: { label: 'Höftböjarstretch', match: ['höftböj', 'hip flexor'],
+    view: 'side', feet: { l: [-7, 0], r: [6, -4] }, frames: [HF_A, HF_B], durations: [1300, 1300] },
+  hamstringStretch: { label: 'Stretch baksida lår', match: ['baksida lår', 'hamstring'],
+    view: 'side', feet: { l: [0, -7], r: [0, -7] }, frames: [HS_UP, HS_FOLD], durations: [1300, 1300] },
+  chestStretch: { label: 'Bröst- och axelstretch', match: ['bröst', 'axelstretch', 'chest stretch', 'dörrkarm'],
+    view: 'side', feet: FEET_SIDE, props: 'M66 14 V160', frames: [CS_A, CS_B], durations: [1400, 1400] }
+};
+
+// Automatisk koppling: ett eget val på övningen ("anim") går först,
+// annars letas ett nyckelord i övningens namn.
+function autoAnim(name) {
+  const n = String(name || '').trim().toLowerCase();
+  if (!n) return null;
+  for (const key in ANIMS) if (ANIMS[key].match.some(m => n.includes(m))) return key;
+  return null;
+}
+function animFor(ex) {
+  if (!ex) return null;
+  if (ex.anim === 'none') return null;
+  if (ex.anim && ANIMS[ex.anim]) return ex.anim;
+  return autoAnim(ex.name);
+}
+
+const demo = { key: null, raf: null, t: 0, last: 0 };
+const ease = x => 0.5 - Math.cos(Math.PI * x) / 2;
+// Alla animationer spelas i lugnt tempo: tiderna i biblioteket gångras med SLOW.
+const SLOW = 1.75;
+function poseAt(def, t) {
+  t = t / SLOW;
+  const total = def.durations.reduce((a, b) => a + b, 0);
+  let x = t % total, i = 0;
+  while (x > def.durations[i]) { x -= def.durations[i]; i++; }
+  const a = def.frames[i], b = def.frames[(i + 1) % def.frames.length];
+  return lerpPose(a, b, ease(x / def.durations[i]));
+}
+// Lätt böjda linjer i stället för helt raka – ser mer handritat ut.
+const curve = (pts, bend = 1.6) => {
+  let d = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+  for (let i = 1; i < pts.length; i++) {
+    const [ax, ay] = pts[i - 1], [bx, by] = pts[i];
+    const len = Math.hypot(bx - ax, by - ay) || 1;
+    const cx = (ax + bx) / 2 - (by - ay) / len * bend * (i % 2 ? 1 : -1);
+    const cy = (ay + by) / 2 + (bx - ax) / len * bend * (i % 2 ? 1 : -1);
+    d += ` Q${cx.toFixed(1)} ${cy.toFixed(1)} ${bx.toFixed(1)} ${by.toFixed(1)}`;
+  }
+  return d;
+};
+const add = (p, v) => [p[0] + v[0], p[1] + v[1]];
+function drawDemo() {
+  const def = ANIMS[demo.key];
+  if (!def) return;
+  const p = poseAt(def, demo.t);
+  const side = def.view === 'side';
+  // Halsen börjar strax under huvudet, i riktning mot axlarna.
+  const dx = p.sh[0] - p.head[0], dy = p.sh[1] - p.head[1], dl = Math.hypot(dx, dy) || 1;
+  const ux = dx / dl, uy = dy / dl;
+  // I den naiva stilen är huvudet större och sitter på en kort hals.
+  // Stort huvud på en kort hals. Huvudet hålls ovanför golvet.
+  const hr = 22;
+  const head = [p.sh[0] - ux * (hr + 5), Math.min(p.sh[1] - uy * (hr + 5), 158 - hr - 2)];
+  const neck = [head[0] + ux * hr, head[1] + uy * hr];
+  const fl = def.feet.l, fr = def.feet.r;
+  $('d-headg').setAttribute('transform', `translate(${head[0].toFixed(1)} ${head[1].toFixed(1)}) rotate(${(def.headTilt || 0)})`);
+  if (p.spine) {
+    // Böjd rygg (kattkamel m.fl.): kurva från axlar till höft via "spine".
+    const c = [2 * p.spine[0] - (p.sh[0] + p.hip[0]) / 2, 2 * p.spine[1] - (p.sh[1] + p.hip[1]) / 2];
+    $('d-torso').setAttribute('d', `M${neck[0].toFixed(1)} ${neck[1].toFixed(1)} L${p.sh[0].toFixed(1)} ${p.sh[1].toFixed(1)} Q${c[0].toFixed(1)} ${c[1].toFixed(1)} ${p.hip[0].toFixed(1)} ${p.hip[1].toFixed(1)}`);
+  } else {
+    $('d-torso').setAttribute('d', curve([neck, p.sh, p.hip], 1));
+  }
+  // Pilatesboll
+  if (p.ball) { $('d-ball').style.display = ''; $('d-ball').setAttribute('cx', p.ball[0].toFixed(1)); $('d-ball').setAttribute('cy', p.ball[1].toFixed(1)); }
+  else $('d-ball').style.display = 'none';
+  $('d-armL').setAttribute('d', curve([p.sh, p.lE, p.lH]));
+  $('d-armR').setAttribute('d', curve([p.sh, p.rE, p.rH]));
+  $('d-legL').setAttribute('d', curve([p.hip, p.lK, p.lF, add(p.lF, fl)]));
+  $('d-legR').setAttribute('d', curve([p.hip, p.rK, p.rF, add(p.rF, fr)]));
+  $('d-far').setAttribute('opacity', side ? 0.45 : 1);
+}
+function setupFace(def) {
+  $('d-ball').setAttribute('r', def.ballR || 9);
+  const naive = true; // naiv stil för alla animationer
+  document.querySelector('.p-demo svg').classList.toggle('naive', naive);
+  $('d-skull').setAttribute('rx', naive ? 20.5 : 11.5);
+  $('d-skull').setAttribute('ry', naive ? 22 : 13);
+  $('d-face').setAttribute('transform', naive ? 'scale(1.7)' : '');
+  // Kroppen krymps lite (räknat från golvet) så att det stora huvudet får plats.
+  $('d-fig').setAttribute('transform', naive ? 'translate(100 158) scale(0.88) translate(-100 -158)' : '');
+  $('d-floor').style.display = def.floor === false ? 'none' : '';
+  $('d-props').setAttribute('d', def.props || '');
+  $('d-face').style.display = def.face === 'none' ? 'none' : '';
+  // Enkelt ansikte: prickögon och ett leende.
+  if (def.view === 'side') {
+    $('d-eye1').setAttribute('cx', -5); $('d-eye1').setAttribute('cy', -1);
+    $('d-eye2').style.display = 'none'; // syns inte från sidan
+    $('d-mouth').setAttribute('d', 'M-9 5 Q-6 8 -3 6');
+  } else {
+    $('d-eye1').setAttribute('cx', -4); $('d-eye1').setAttribute('cy', -2);
+    $('d-eye2').style.display = ''; $('d-eye2').setAttribute('cx', 4); $('d-eye2').setAttribute('cy', -2);
+    $('d-mouth').setAttribute('d', 'M-4.5 4 Q0 8 4.5 4');
+  }
+}
+function demoLoop(now) {
+  if (!demo.key) return;
+  if (!run || !run.paused) demo.t += Math.min(100, now - demo.last);
+  demo.last = now;
+  drawDemo();
+  demo.raf = requestAnimationFrame(demoLoop);
+}
+function setDemo(ex) {
+  const key = run && run.p.showAnim === false ? null : animFor(ex);
+  $('player').classList.toggle('has-demo', !!key);
+  if (key === demo.key) return;
+  cancelAnimationFrame(demo.raf);
+  demo.key = key;
+  demo.t = 0;
+  if (key) { setupFace(ANIMS[key]); demo.last = performance.now(); drawDemo(); demo.raf = requestAnimationFrame(demoLoop); }
+}
+function stopDemo() { cancelAnimationFrame(demo.raf); demo.key = null; $('player').classList.remove('has-demo'); }
+
+function enterPhase(phase, seconds) {
+  run.phase = phase;
+  run.endAt = performance.now() + seconds * 1000;
+  run.lastShown = null;
+  const ex = run.p.exercises[run.index];
+  $('p-count').textContent = `${run.index + 1} / ${run.p.exercises.length}`;
+  $('p-name').textContent = ex.name;
+  if (phase === 'ready') {
+    $('p-phase').textContent = 'Gör dig redo';
+    $('p-next').textContent = '';
+    $('p-desc').textContent = '';
+  } else if (phase === 'work') {
+    $('p-phase').textContent = 'Övning';
+    $('p-next').textContent = '';
+    $('p-desc').textContent = ex.description;
+  } else {
+    $('p-phase').textContent = 'Vila';
+    $('p-next').textContent = 'Nästa';
+    $('p-desc').textContent = ex.description;
+  }
+  setDemo(ex);
+  updatePrevButton();
+  tick();
+}
+
+// Centrerar siffran på skärmen, men flyttar ner den om den skulle krocka med texten.
+function layoutTime() {
+  const pl = $('player');
+  pl.classList.remove('stacked');
+  if (pl.classList.contains('has-demo')) return; // med animation ligger siffran alltid under den
+  const head = document.querySelector('.p-head').getBoundingClientRect();
+  const t = $('p-time').getBoundingClientRect();
+  if (t.top < head.bottom + 12) pl.classList.add('stacked');
+}
+window.addEventListener('resize', () => { if (run) layoutTime(); });
+
+function tick() {
+  if (!run || run.paused) return;
+  const msLeft = run.endAt - performance.now();
+  const secs = Math.max(0, Math.ceil(msLeft / 1000));
+
+  if (secs !== run.lastShown) {
+    run.lastShown = secs;
+    if (secs > 0) {
+      const el = $('p-time');
+      const txt = fmt(secs);
+      el.textContent = txt;
+      // Krymp texten när den har fler än två tecken (t.ex. 1:30) så att den ryms.
+      const small = $('player').classList.contains('has-demo');
+      const vw = small ? 34 : 64, px = small ? 190 : 360;
+      el.style.fontSize = txt.length > 2 ? `min(${(vw * 2.1 / txt.length).toFixed(1)}vw, ${Math.round(px * 2.1 / txt.length)}px)` : '';
+      // Vit → neongrön vid 10 s kvar → röd de sista 3 sekunderna.
+      el.classList.toggle('t-green', secs <= 10 && secs > 3);
+      el.classList.toggle('t-red', secs <= 3);
+    }
+    // "Pip, pip, piiip" vid 3, 2, 1 – i slutet av övningar, vila och starträkningen.
+    layoutTime();
+    if (secs === 3 || secs === 2) shortBeep();
+    if (secs === 1) finalBeep();
+  }
+
+  if (msLeft <= 0) nextPhase();
+}
+
+function nextPhase() {
+  const n = run.p.exercises.length;
+  if (run.phase === 'ready' || run.phase === 'rest') {
+    enterPhase('work', run.p.work);
+  } else {
+    if (run.index >= n - 1) { $('p-bar').style.width = '100%'; return finish(); }
+    run.index++;
+    $('p-bar').style.width = (run.index / n * 100) + '%';
+    if (run.p.rest > 0) enterPhase('rest', run.p.rest);
+    else enterPhase('work', run.p.work);
+  }
+}
+
+function togglePause() {
+  if (!run) return;
+  initAudio();
+  if (run.paused) {
+    run.paused = false;
+    run.endAt = performance.now() + run.remainingMs;
+    $('pause').textContent = 'Paus';
+    $('player').classList.remove('paused');
+    keepAwake();
+  } else {
+    run.paused = true;
+    run.remainingMs = run.endAt - performance.now();
+    $('pause').textContent = 'Fortsätt';
+    $('player').classList.add('paused');
+  }
+}
+
+// Nästa: under en övning hoppar man till vilan inför nästa övning
+// (eller till "Bra jobbat!" om det var den sista). Under vila eller
+// starträkning börjar övningen direkt.
+// Föregående: under en övning börjar man om föregående övning (eller den
+// första om man står på övning 1). Under vilan går man tillbaka till
+// övningen man just gjorde. Under starträkningen börjar 3-2-1 om.
+function prev() {
+  if (!run) return;
+  initAudio();
+  if (run.paused) {
+    run.paused = false;
+    $('pause').textContent = 'Paus';
+    $('player').classList.remove('paused');
+    keepAwake();
+  }
+  if (run.phase === 'ready') return enterPhase('ready', 3);
+  if (run.index > 0) run.index--;
+  $('p-bar').style.width = (run.index / run.p.exercises.length * 100) + '%';
+  enterPhase('work', run.p.work);
+}
+function updatePrevButton() {
+  $('prev').disabled = !run || run.phase === 'ready' || (run.phase === 'work' && run.index === 0);
+}
+
+function skip() {
+  if (!run) return;
+  initAudio();
+  if (run.paused) {
+    run.paused = false;
+    $('pause').textContent = 'Paus';
+    $('player').classList.remove('paused');
+    keepAwake();
+  }
+  nextPhase();
+}
+
+function stopRun() {
+  stopDemo();
+  clearInterval(ticker);
+  ticker = null;
+  run = null;
+  releaseAwake();
+}
+
+function finish() {
+  const p = run.p;
+  stopRun();
+  $('done-sub').textContent = `${p.name} · ${p.exercises.length} övningar · ${minutes(p)}`;
+  show('done');
+}
+
+$('start').addEventListener('click', startProgram);
+$('pause').addEventListener('click', togglePause);
+$('skip').addEventListener('click', skip);
+$('prev').addEventListener('click', prev);
+$('stop').addEventListener('click', () => { stopRun(); openProgram(current.id); });
+
+// =====================================================================
+// Start
+// =====================================================================
+programs = loadLocal();
+{ const added = addNewDefaults(), migrated = runMigrations(); if (added || migrated) persist(); }
+renderList();
+connectCloud();   // används bara när appen körs inne i Claude
+
+// Offline-stöd när appen ligger på en egen webbadress (t.ex. GitHub Pages).
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch {}
+}
+</script>
+</body>
+</html>
